@@ -1,0 +1,50 @@
+{
+  "id": "clips",
+  "name": "استوديو المقاطع",
+  "status": "active",
+  "_example": "مثال: فرع للقصير فقط (حالات، ريلز، شورتس).",
+  "produces": "مقاطع قصيرة وبطاقات عمودية وحالات",
+  "accepts": {
+    "crafts": {
+      "video": {
+        "forms": [
+          "short"
+        ]
+      },
+      "writing": {
+        "forms": [
+          "short"
+        ]
+      },
+      "image": {
+        "forms": [
+          "short"
+        ]
+      },
+      "publishing": {
+        "axes": [
+          "post",
+          "publishing"
+        ],
+        "forms": [
+          "short"
+        ]
+      }
+    },
+    "domains": [
+      "story",
+      "heritage"
+    ]
+  },
+  "ideas": true,
+  "curator": "صاحب المنظومة",
+  "auto_merge": false,
+  "gates": [
+    "القالب قصير: ما لا يصلح دون حد المقطع لا يُرسل",
+    "لا دعوة إلى تعليق أو اشتراك",
+    "لا نسبة قول أو حادثة إلى شخص حقيقي إلا مشهورًا ثابتًا، ولا مصادر مخترعة",
+    "البطاقة عمودية وخطها كبير يُقرأ على الجوال"
+  ],
+  "inbox": "outbox/clips/",
+  "format": "units-json"
+}

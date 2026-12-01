@@ -1,0 +1,30 @@
+{
+  "id": "article",
+  "name": "المقالات",
+  "status": "proposed",
+  "_example": "مثال لفرع مقترح: لا يُرسل إليه شيء حتى تغيّر status إلى active. دفتره معاينة فقط.",
+  "produces": "مقالات وسلاسل",
+  "accepts": {
+    "crafts": {
+      "writing": {
+        "forms": [
+          "short",
+          "long"
+        ]
+      },
+      "publishing": {
+        "axes": [
+          "post",
+          "publishing"
+        ]
+      }
+    },
+    "domains": []
+  },
+  "ideas": true,
+  "curator": "صاحب المنظومة",
+  "auto_merge": false,
+  "gates": [],
+  "inbox": "outbox/article/",
+  "format": "units-json"
+}

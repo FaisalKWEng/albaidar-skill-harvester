@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="albaidar-token" content="__ALBAIDAR_TOKEN__">
+<meta name="color-scheme" content="light dark">
+<title>البيدر</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="/favicon.svg" alt="" width="28" height="28">
+    <div>
+      <b>البيدر</b>
+      <span class="muted">يحصد المادة مرة واحدة ويوزّع صنعتها على الفروع</span>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="inbox" class="on">الوارد</button>
+    <button type="button" data-tab="picks">مختارات تويتر</button>
+    <button type="button" data-tab="manager">مدير البيدر</button>
+    <button type="button" data-tab="branches">الفروع</button>
+    <button type="button" data-tab="library">المكتبة</button>
+    <button type="button" data-tab="log">السجل</button>
+  </nav>
+</header>
+
+<main>
+  <section class="tab on" id="tab-inbox">
+    <div id="overview" class="overview"></div>
+    <form id="addbox" class="card addbox" autocomplete="off">
+      <h2>أضف إلى البيدر</h2>
+      <textarea id="add-text" rows="3" placeholder="الصق رابطًا أو أكثر، كل رابط في سطر. أو اكتب نصًا أو فكرة."></textarea>
+      <div class="files-row">
+        <label class="btn ghost file-btn">ملف أو صورة<input type="file" id="add-files" multiple hidden></label>
+        <span class="muted small">أو اسحب الملفات إلى هنا. الحد خمسة عشر ميغابايت للملف.</span>
+      </div>
+      <ul id="add-filelist" class="filelist"></ul>
+      <div class="add-opts">
+        <input id="add-note" type="text" placeholder="تعليقك على المادة (اختياري): ما الذي تريده منها؟">
+        <select id="add-cat"><option value="">الفئة (اختياري)</option></select>
+        <select id="add-to"><option value="">وجّهها إلى فرع (اختياري)</option></select>
+        <label class="check"><input type="checkbox" id="add-first"> أولًا</label>
+        <button type="submit" class="btn primary" id="add-submit">أضف</button>
+      </div>
+      <ul id="add-results" class="results"></ul>
+    </form>
+
+    <div class="card">
+      <div class="filters">
+        <div class="chips" id="status-chips"></div>
+        <div class="filter-row">
+          <input id="f-q" type="search" placeholder="ابحث في العناوين والتعليقات…">
+          <select id="f-kind"><option value="">كل الأنواع</option></select>
+          <select id="f-cat"><option value="">كل الفئات</option></select>
+        </div>
+      </div>
+      <div id="list" class="list"></div>
+      <div class="more-row"><button type="button" class="btn ghost" id="more" hidden>المزيد</button></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-picks">
+    <form id="pickbox" class="card addbox" autocomplete="off">
+      <h2>مختارات تويتر</h2>
+      <p class="muted small">ألقِ هنا تغريدة أو ردًا أعجبك أسلوبه: لقطة شاشة، أو رابطها، أو نصها. البيدر يعرف بنفسه أهي تغريدة أم رد، ويحصد طريقة كتابتها لا موضوعها، ويوجّهها إلى الناشر.</p>
+      <textarea id="pick-text" rows="3" placeholder="الصق رابط التغريدة، أو أكثر كل رابط في سطر. أو الصق نصها. أو الصق لقطة الشاشة هنا مباشرة."></textarea>
+      <div class="files-row">
+        <label class="btn ghost file-btn">لقطة شاشة<input type="file" id="pick-files" accept="image/*" multiple hidden></label>
+        <span class="muted small">أو اسحب الصور إلى هنا.</span>
+      </div>
+      <ul id="pick-filelist" class="filelist"></ul>
+      <div class="add-opts">
+        <input id="pick-note" type="text" placeholder="ما الذي أعجبك فيها؟ (اختياري)">
+        <button type="submit" class="btn primary" id="pick-submit">ألقِ في الصندوق</button>
+      </div>
+      <ul id="pick-results" class="results"></ul>
+    </form>
+    <div class="picks-cols">
+      <div class="card"><h2>تغريدات <span class="n" id="pick-n-tweet"></span></h2><div id="picks-tweet" class="picks"></div></div>
+      <div class="card"><h2>ردود <span class="n" id="pick-n-reply"></span></h2><div id="picks-reply" class="picks"></div></div>
+      <div class="card"><h2>لم يُعرف نوعها بعد <span class="n" id="pick-n-none"></span></h2>
+        <p class="muted small">يصنّفها البيدر عند الحصاد، ولك أن تصنّفها بزر.</p>
+        <div id="picks-none" class="picks"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-manager">
+    <div class="card mgr-card">
+      <div class="manager-head">
+        <div>
+          <h2>مدير البيدر</h2>
+          <span class="muted small" id="mgr-status"></span>
+        </div>
+        <button type="button" class="btn ghost" id="mgr-new">محادثة جديدة</button>
+      </div>
+      <div id="chat" class="chat"></div>
+      <div class="chips quick" id="mgr-quick"></div>
+      <form id="mgr-form" class="mgr-form" autocomplete="off">
+        <textarea id="mgr-input" rows="2" placeholder="اكتب للمدير: أضف، علّق، افرز، احصد، وزّع، أو اسأله عن حال البيدر. للإرسال: Ctrl+Enter"></textarea>
+        <button type="submit" class="btn primary" id="mgr-send">أرسل</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-branches">
+    <div class="card"><h2>فهرس الفروع</h2><div id="branches-index" class="md"></div></div>
+    <div id="programs" class="grid"></div>
+    <div class="card" id="sheet-card" hidden><h2 id="sheet-title"></h2><div id="sheet" class="md"></div></div>
+  </section>
+
+  <section class="tab" id="tab-library">
+    <div class="card">
+      <div class="filter-row">
+        <input id="u-q" type="search" placeholder="ابحث في القواعد والأدلة…">
+        <select id="u-craft"><option value="">كل الحِرف</option></select>
+        <select id="u-maturity"><option value="">كل درجات النضج</option></select>
+      </div>
+      <p class="muted small" id="u-count"></p>
+      <div id="units" class="units"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-log">
+    <div class="card"><h2>سجل التسليم</h2><div id="ledger" class="ledger"></div></div>
+    <div class="card"><h2>ملفات «مستفاد»</h2><div id="mustafad" class="files"></div></div>
+    <div class="card" id="viewer-card" hidden><h2 id="viewer-title"></h2><div id="viewer" class="md"></div></div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" hidden>
+  <div class="drawer-head">
+    <button type="button" class="btn ghost" id="drawer-close">إغلاق</button>
+  </div>
+  <div id="drawer-body" class="drawer-body"></div>
+</aside>
+<div id="shade" class="shade" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "id": "poster",
+  "name": "الناشر",
+  "status": "active",
+  "_example": "مثال: فرع ينشر على X وما يشبهها. صندوق «مختارات تويتر» يوجَّه إليه افتراضًا (PICK_DEFAULTS في baidar_store.py).",
+  "produces": "تغريدات وسلاسل ونصوص مع صور معبّرة",
+  "accepts": {
+    "crafts": {
+      "writing": {
+        "forms": [
+          "short",
+          "long"
+        ]
+      },
+      "video": {
+        "forms": [
+          "short"
+        ]
+      },
+      "image": {
+        "forms": [
+          "short"
+        ]
+      },
+      "publishing": {
+        "axes": [
+          "post",
+          "publishing"
+        ],
+        "forms": [
+          "short"
+        ]
+      }
+    },
+    "domains": [
+      "quote",
+      "story",
+      "poetry",
+      "science"
+    ]
+  },
+  "ideas": true,
+  "curator": "صاحب المنظومة",
+  "auto_merge": false,
+  "gates": [
+    "الصدق: لا قصة ولا نسبة مخترعة، وغير الموثّق بصيغة «يُروى»",
+    "الأمانة للنص المصدر: لا إضافة معلومة أو رقم أو اسم ليس فيه",
+    "لا مبالغة ولا تهويل ولا عبارات إنشائية مكرورة",
+    "المنشور قصير يُقرأ في ثوانٍ، والسلسلة محطات قصيرة"
+  ],
+  "inbox": "outbox/poster/",
+  "format": "units-json"
+}

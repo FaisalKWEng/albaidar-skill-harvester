@@ -1,0 +1,20 @@
+{
+  "id": "claude-project",
+  "name": "ملفات «مستفاد» (المعرفة والأدوات)",
+  "status": "active",
+  "accepts": {
+    "layers": [
+      "knowledge",
+      "tools"
+    ]
+  },
+  "ideas": false,
+  "curator": "project",
+  "auto_merge": false,
+  "inbox": "mustafad/",
+  "format": "mustafad-md",
+  "notes": [
+    "اسم الملف: مستفاد <التاريخ> - <الموضوع>.md.",
+    "انسخها إن شئت إلى مشروع على claude.ai ليصل إليها كلود في محادثاتك."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_about": "إعدادات خادم واجهة البيدر (scripts/server.py). افتح http://127.0.0.1:<port> في المتصفح، أو اعرضها داخل أي لوحة تطبيقات عندك.",
+  "port": 8746,
+  "allowed_hosts": [
+    "127.0.0.1",
+    "localhost"
+  ],
+  "manager": {
+    "_about": "مدير البيدر: برنامج Claude Code يعمل من مجلد البيدر. ضع في model النموذج الذي تريده للحكم والحصاد. claude_path فارغ = يبحث عنه وحده.",
+    "enabled": true,
+    "model": "claude-fable-5-2",
+    "claude_path": "",
+    "timeout_minutes": 20
+  }
+}

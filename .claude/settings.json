@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(py -3 scripts/*)",
+      "Bash(py -3 scripts\\*)",
+      "Bash(py scripts/*)",
+      "Bash(python scripts/*)",
+      "Bash(python scripts\\*)",
+      "Bash(python3 scripts/*)",
+      "WebSearch"
+    ],
+    "ask": [
+      "WebFetch"
+    ],
+    "deny": [
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(~/AppData/**)",
+      "Read(~/.mozilla/**)",
+      "Read(~/.config/google-chrome/**)",
+      "Read(~/.config/microsoft-edge/**)",
+      "Read(~/.config/BraveSoftware/**)",
+      "Bash(taskkill *)",
+      "Bash(del *)",
+      "Bash(rmdir *)",
+      "Bash(rm *)",
+      "PowerShell(Stop-Process *)",
+      "PowerShell(Remove-Item *)"
+    ]
+  }
+}

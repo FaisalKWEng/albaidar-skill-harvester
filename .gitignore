@@ -1,0 +1,33 @@
+# secrets
+.env
+# runtime
+__pycache__/
+*.pyc
+*.tmp
+state/
+logs/
+_to_delete/
+.claude/settings.local.json
+# your personal data: material, reports, library, deliveries
+intake/*
+!intake/.gitkeep
+!intake/files/
+intake/files/*
+!intake/files/.gitkeep
+eye/*
+!eye/.gitkeep
+pages/*
+!pages/.gitkeep
+mustafad/*
+!mustafad/.gitkeep
+library/*
+!library/.gitkeep
+!library/decisions/
+library/decisions/*
+!library/decisions/.gitkeep
+branches/*
+!branches/.gitkeep
+outbox/*
+!outbox/.gitkeep
+ledger.jsonl
+backups/

@@ -1,0 +1,10 @@
+{
+  "_about": "حدود الجولة اليومية. الجزء المحلي يقرؤه scripts/daily.py، وحدّا الاعتماد والحصاد يلتزم بهما مدير البيدر في جولة كلود.",
+  "history": true,
+  "pages_per_day": 5,
+  "eye_per_day": 3,
+  "eye_max_minutes": 60,
+  "approve_per_day": 5,
+  "harvest_per_day": 3,
+  "candidate_max_age_days": 7
+}
