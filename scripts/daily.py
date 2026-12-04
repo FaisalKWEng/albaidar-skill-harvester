@@ -8,6 +8,8 @@
 
 الحدود في config/daily.json. حدّا الصفحات والعين لليوم كله لا للجولة: إن شُغّلت الجولة مرتين
 في يوم واحد فالثانية تعمل الباقي فقط، والعدّادات في state/daily.json تحت "today".
+حد العين يحسب ما وصل إلى جيميناي فقط: رفض المفتاح أو الرصيد أو الحصة، وتعذّر الاتصال، لا يُحتسبان.
+وقبل العين تنتظر الجولة الشبكة حتى eye_wait_network_seconds ثانية، فإن لم تتصل تخطّت العين بلا احتساب.
 كل خطوة معزولة: فشل واحدة لا يوقف ما بعدها. الملخص في state/daily.json والسجل في logs/daily-<التاريخ>.log
 (الجولة التجريبية --dry-run تكتب ملخصها في state/daily-dry.json ولا تمس state/daily.json ولا العدّادات)
 (أعداد المستبعد من سجل التصفح فقط، بلا روابط).
@@ -23,7 +25,9 @@ import re
 import socket
 import subprocess
 import sys
+import time
 import traceback
+import urllib.parse
 from datetime import datetime
 from pathlib import Path
 
@@ -37,6 +41,9 @@ EYE_SCRIPT = SCRIPTS / "eye_gemini.py"
 ROUND_STALE = 2 * 3600
 EYE_TIMEOUT_PER_VIDEO = 900
 CAP_REACHED = "بلغ حد اليوم"
+NO_NETWORK = "لا اتصال بالشبكة"
+EYE_HOST_DEFAULT = "generativelanguage.googleapis.com"
+NET_STEP = 10
 
 
 def _log_path() -> Path:
@@ -114,13 +121,50 @@ def step_pages(args, cfg, counters, log) -> dict:
 
 
 def parse_eye_summary(output: str) -> dict:
-    counts = {"done": 0, "skipped": 0, "failed": 0}
+    counts = {"done": 0, "skipped": 0, "failed": 0, "uncounted": 0}
     lines = [ln for ln in output.splitlines() if "الخلاصة:" in ln]
     if lines:
         nums = re.findall(r"\d+", lines[-1].split("الخلاصة:", 1)[1])
         if len(nums) >= 3:
-            counts = {"done": int(nums[0]), "skipped": int(nums[1]), "failed": int(nums[2])}
+            counts.update(done=int(nums[0]), skipped=int(nums[1]), failed=int(nums[2]))
+    free = [ln for ln in output.splitlines() if ln.strip().startswith("لا تُحتسب:")]
+    if free:
+        nums = re.findall(r"\d+", free[-1])
+        if nums:
+            counts["uncounted"] = min(int(nums[0]), counts["failed"])
     return counts
+
+
+def eye_host() -> str:
+    base = os.environ.get("GEMINI_API_BASE") or ""
+    return urllib.parse.urlparse(base).hostname or EYE_HOST_DEFAULT
+
+
+def network_ready(host: str) -> bool:
+    try:
+        socket.getaddrinfo(host, 443)
+        return True
+    except OSError:
+        return False
+
+
+def wait_for_network(seconds: int, log) -> bool:
+    """ينتظر حتى يُعرف عنوان جيميناي. جولة أول فتح للجهاز قد تسبق اتصال الشبكة."""
+    host = eye_host()
+    deadline = time.monotonic() + max(0, seconds)
+    waited = False
+    while True:
+        if network_ready(host):
+            if waited:
+                log("العين: اتصلت الشبكة.")
+            return True
+        left = deadline - time.monotonic()
+        if left <= 0:
+            return False
+        if not waited:
+            log(f"العين: لا اتصال بالشبكة بعد. أنتظر حتى {seconds} ثانية.")
+            waited = True
+        time.sleep(min(NET_STEP, left))
 
 
 def step_eye(args, cfg, counters, log) -> dict:
@@ -131,6 +175,11 @@ def step_eye(args, cfg, counters, log) -> dict:
     if n <= 0:
         log(f"العين: {CAP_REACHED} ({counters['eye_done']} من {cfg.get('eye_per_day')}).")
         return {"skipped": True, "reason": CAP_REACHED, "done": 0, "failed": 0, "output_tail": ""}
+    wait = S.num(cfg.get("eye_wait_network_seconds"))
+    if not args.dry_run and wait > 0 and not wait_for_network(wait, log):
+        log(f"العين: {NO_NETWORK} بعد انتظار {wait} ثانية. لم تُشغَّل، ولم يُحتسب شيء من حد اليوم.")
+        return {"skipped": True, "reason": NO_NETWORK, "done": 0, "failed": 0, "output_tail": "",
+                "error": f"{NO_NETWORK} بعد انتظار {wait} ثانية. لم تُشغَّل العين، ولم يُحتسب شيء من حد اليوم."}
     cmd = [sys.executable, str(EYE_SCRIPT), "--next", str(n), "--max-minutes", str(cfg.get("eye_max_minutes"))]
     if args.dry_run:
         cmd.append("--dry-run")
@@ -151,7 +200,7 @@ def step_eye(args, cfg, counters, log) -> dict:
         log("العين: " + line)
     counts = parse_eye_summary(out)
     if not args.dry_run:
-        counters["eye_done"] += counts["done"] + counts["failed"]
+        counters["eye_done"] += max(0, counts["done"] + counts["failed"] - counts["uncounted"])
     result = {"allowed": n, **counts, "exit_code": code, "output_tail": "\n".join(combined.splitlines()[-15:])}
     if code != 0:
         result["error"] = eye_error(code, counts, combined)
@@ -166,6 +215,18 @@ def eye_error(code: int, counts: dict, output: str) -> str:
     if not failed:
         return f"العين خرجت برمز {code}"
     low = output.lower()
+    if "توقفت العين:" in output:
+        if "(402)" in output or "prepayment" in low:
+            why = "رصيد جيميناي المدفوع مسبقًا نفد"
+        elif "(429)" in output or "quota" in low:
+            why = "بلغت باقة جيميناي حدها"
+        elif "(401)" in output or "(403)" in output:
+            why = "مفتاح جيميناي مرفوض"
+        elif "تعذّر الاتصال" in output:
+            why = "تعذّر الاتصال بجيميناي"
+        else:
+            why = "رفض جيميناي الطلب، والتفصيل في سجل الجولة"
+        return f"توقفت العين عند أول رفض: {why}. لم يُجرَّب الباقي، ولم يُحتسب من حد اليوم."
     if "timed out" in low or "timeout" in low:
         why = "انتهت مهلة انتظار جيميناي"
     elif "429" in low or "quota" in low:
@@ -263,6 +324,8 @@ def summary_lines(out: dict) -> list[str]:
     e = out.get("eye") or {}
     if e.get("reason") == CAP_REACHED:
         lines.append(f"العين: {CAP_REACHED}.")
+    elif e.get("reason") == NO_NETWORK:
+        lines.append(f"العين: {NO_NETWORK}، فلم تُشغَّل.")
     elif e.get("skipped"):
         lines.append("العين: لم تُشغَّل.")
     elif "done" in e:

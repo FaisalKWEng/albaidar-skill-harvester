@@ -144,6 +144,7 @@ DAILY_DEFAULTS = {
     "pages_per_day": 5,
     "eye_per_day": 3,
     "eye_max_minutes": 60,
+    "eye_wait_network_seconds": 180,
     "approve_per_day": 5,
     "harvest_per_day": 3,
     "candidate_max_age_days": 7,
