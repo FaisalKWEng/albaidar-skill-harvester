@@ -12,6 +12,7 @@
 git clone https://github.com/FaisalKWEng/albaidar-skill-harvester.git
 cd albaidar-skill-harvester
 cp .env.example .env          # ثم ضع فيه GEMINI_API_KEY=... أو KEYS_FILE=<مسار ملف .env قائم>
+                              # ولمفتاح خاص بالعين وحدها: ALBAIDAR_GEMINI_API_KEY=... وهو يتقدم على غيره
 python scripts/eye_gemini.py --check-key     # يذكر مكان المفتاح ولا يعرضه
 python scripts/history_collect.py --dry-run  # يعرض أعداد ما سيُجمع وما سيُستبعد
 ```
@@ -58,6 +59,10 @@ python scripts/server.py      # أو نقرة مزدوجة على run-ui.bat (ب
 4. تكتب خلاصتها في `state/daily.json` وسجلها في `logs/`.
 
 حدودها في `config/daily.json` (`pages_per_day` و`eye_per_day` و`eye_max_minutes`). والحدود لليوم كله، فتشغيلها مرتين لا يضاعف العمل.
+
+لا يُحسب من حد العين إلا ما وصل إلى جيميناي. رفض المفتاح أو الرصيد أو الحصة، وتعذّر الاتصال، يوقفان العين عند أول فيديو: الباقي لا يُجرَّب، ولا يُحتسب شيء. وقبل العين تنتظر الجولة الشبكة حتى `eye_wait_network_seconds` ثانية (صفر يلغي الانتظار).
+
+**الحصاد المحلي** (اختياري، حين لا تتاح مهمة كلود المجدولة): `python scripts/harvest_daily.py`، أو `run-harvest.bat`، بعد النصف المحلي. يطلب من مدير البيدر، عبر خادم الواجهة، حصاد ما له تقرير ثم التوزيع وبناء الدفاتر، في حدود `harvest_per_day`. يرسل دفعات صغيرة، ويبدأ محادثة جديدة مع المدير، ويكتب ملخصه في `state/harvest.json`. ولا يفرز المرشّحات.
 
 **نصف كلود:** مهمة مجدولة في كلود (أو الأمر «الجولة اليومية»)، في جلسة جديدة كل يوم، بنموذج الحكم:
 

@@ -12,6 +12,7 @@ Requirements: **Python 3.10+** (standard library only, nothing to install), **Cl
 git clone https://github.com/FaisalKWEng/albaidar-skill-harvester.git
 cd albaidar-skill-harvester
 cp .env.example .env          # then put GEMINI_API_KEY=... inside, or KEYS_FILE=<path to an existing .env>
+                              # for a key used by the Eye alone: ALBAIDAR_GEMINI_API_KEY=... (it wins over the others)
 python scripts/eye_gemini.py --check-key     # says where the key was found, never prints it
 python scripts/history_collect.py --dry-run  # shows counts of what would be collected and excluded
 ```
@@ -58,6 +59,10 @@ Two halves.
 4. writes a summary to `state/daily.json` and a log to `logs/`.
 
 Daily caps are in `config/daily.json` (`pages_per_day`, `eye_per_day`, `eye_max_minutes`). Caps are per day, so running twice does not double the work.
+
+Only requests that reached Gemini count towards the Eye cap. A refused key, depleted credit, an exhausted quota or a failed connection stops the Eye at the first video: the rest are not tried and nothing is counted. Before the Eye, the round waits up to `eye_wait_network_seconds` for the network (0 disables the wait).
+
+**Local harvest** (optional, for when no scheduled Claude task is available): `python scripts/harvest_daily.py`, or `run-harvest.bat`, after the local half. It asks the Albaidar manager, through the local UI server, to harvest what has a report, then distribute and rebuild the sheets, within `harvest_per_day`. It sends small batches, starts a fresh manager conversation, and writes its summary to `state/harvest.json`. It does not triage candidates.
 
 **Claude half**: a scheduled Claude task (or the command *"daily round"*) in a fresh session each day, using your judge model:
 

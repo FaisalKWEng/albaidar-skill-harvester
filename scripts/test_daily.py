@@ -20,6 +20,21 @@ from test_history import firefox_db  # noqa: E402
 from test_page_reader import Base as PageBase  # noqa: E402
 
 
+class FakeClock:
+    """ساعة للاختبار: النوم يقدّم الوقت ولا ينتظر."""
+
+    def __init__(self):
+        self.now = 0.0
+        self.naps = []
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.naps.append(seconds)
+        self.now += seconds
+
+
 class TestDaily(PageBase):
     def setUp(self):
         super().setUp()
@@ -147,7 +162,7 @@ class TestDaily(PageBase):
             "print('root=' + os.environ['BAIDAR_ROOT'])\n"
             "print('next=' + n)\n"
             "print(f'الخلاصة: {n} محضر، 0 تخطٍّ، 0 فشل.')\n", encoding="utf-8")
-        with mock.patch.object(D, "EYE_SCRIPT", script):
+        with mock.patch.object(D, "EYE_SCRIPT", script), mock.patch.object(D, "network_ready", return_value=True):
             code, out, err = self.run_daily("--no-history", "--no-pages")
             st = self.state()
             self.assertEqual((st["eye"]["done"], st["eye"]["exit_code"], st["today"]["eye_done"]), (2, 0, 2))
@@ -163,7 +178,63 @@ class TestDaily(PageBase):
         self.assertEqual(len(st["errors"]), 1)
         self.assertIn("خرجت برمز 1", st["errors"][0])
 
+    def test_eye_refusal_is_not_counted(self):
+        """رفض الرصيد أو الحصة أو المفتاح لا يأكل حد اليوم: جولة لاحقة في اليوم نفسه تعيد المحاولة."""
+        fake = Path(tempfile.mkdtemp(prefix="baidar-eye-"))
+        self.addCleanup(shutil.rmtree, fake, True)
+        script = fake / "eye_gemini.py"
+        script.write_text(
+            "import sys\n"
+            "sys.stdout.reconfigure(encoding='utf-8')\n"
+            "sys.stderr.reconfigure(encoding='utf-8')\n"
+            "print('فشل: Vid00000001: جيميناي رفض الطلب (402): Your prepayment credits are depleted.', file=sys.stderr)\n"
+            "print('الخلاصة: 0 محضر، 0 تخطٍّ، 1 فشل.')\n"
+            "print('لا تُحتسب: 1')\n"
+            "print('توقفت العين: جيميناي رفض الطلب (402): Your prepayment credits are depleted. بقي 1 بلا محاولة.')\n"
+            "sys.exit(1)\n", encoding="utf-8")
+        with mock.patch.object(D, "EYE_SCRIPT", script), mock.patch.object(D, "network_ready", return_value=True):
+            self.run_daily("--no-history", "--no-pages")
+            st = self.state()
+            self.assertEqual((st["eye"]["failed"], st["eye"]["uncounted"], st["today"]["eye_done"]), (1, 1, 0))
+            self.assertIn("المدفوع مسبقًا نفد", st["errors"][0])
+            self.assertIn("لم يُحتسب", st["errors"][0])
+            self.run_daily("--no-history", "--no-pages")
+            self.assertNotEqual(self.state()["eye"].get("reason"), D.CAP_REACHED)
+
+    def test_eye_waits_for_network_then_skips_uncounted(self):
+        cfg = json.loads((self.root / "config" / "daily.json").read_text(encoding="utf-8"))
+        cfg["eye_wait_network_seconds"] = 25
+        (self.root / "config" / "daily.json").write_text(json.dumps(cfg), encoding="utf-8")
+        clock = FakeClock()
+        with mock.patch.object(D, "network_ready", return_value=False), mock.patch.object(D, "time", clock):
+            code, out, err = self.run_daily("--no-history", "--no-pages")
+        naps = clock.naps
+        self.assertEqual(code, 0)
+        st = self.state()
+        self.assertEqual(st["eye"]["reason"], D.NO_NETWORK)
+        self.assertEqual(st["today"]["eye_done"], 0)
+        self.assertEqual(naps, [10, 10, 5])
+        self.assertIn(D.NO_NETWORK, st["errors"][0])
+        self.assertIn(f"العين: {D.NO_NETWORK}", out)
+
+    def test_network_wait_returns_when_connected_and_can_be_disabled(self):
+        log = []
+        clock = FakeClock()
+        with mock.patch.object(D, "network_ready", side_effect=[False, True]), mock.patch.object(D, "time", clock):
+            self.assertTrue(D.wait_for_network(60, log.append))
+        self.assertEqual(clock.naps, [10])
+        self.assertIn("اتصلت الشبكة", log[-1])
+        with mock.patch.dict(os.environ, {"GEMINI_API_BASE": "https://proxy.example/v1beta"}):
+            self.assertEqual(D.eye_host(), "proxy.example")
+        self.assertEqual(D.parse_eye_summary("الخلاصة: 1 محضر، 0 تخطٍّ، 2 فشل.\nلا تُحتسب: 5"),
+                         {"done": 1, "skipped": 0, "failed": 2, "uncounted": 2})
+
     def test_eye_error_text(self):
+        stop = "فشل: X: جيميناي رفض الطلب (429): quota\nتوقفت العين: جيميناي رفض الطلب (429): quota"
+        self.assertIn("حدها", D.eye_error(1, {"done": 0, "failed": 1}, stop))
+        self.assertIn("مرفوض", D.eye_error(1, {"done": 0, "failed": 1}, "توقفت العين: جيميناي رفض الطلب (403): no"))
+        self.assertIn("تعذّر الاتصال", D.eye_error(1, {"done": 0, "failed": 1},
+                                                  "توقفت العين: تعذّر الاتصال بجيميناي: getaddrinfo failed"))
         self.assertEqual(D.eye_error(1, {"done": 2, "failed": 1}, "فشل: X: The read operation timed out"),
                          "فشل 1 من 3 فيديو: انتهت مهلة انتظار جيميناي. ويُعاد في جولة تالية.")
         self.assertIn("حدها", D.eye_error(1, {"done": 0, "failed": 2}, "HTTP 429 quota"))

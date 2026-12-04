@@ -14,7 +14,12 @@
   2. ملف المفاتيح المذكور في KEYS_FILE: مسار كامل، أو مسار نسبي من مجلد البيدر.
      يقبل ملف .env أو JSON، ويجوز أكثر من مسار بينها فاصلة منقوطة.
   أو ضع GEMINI_API_KEY مباشرة في ملف .env بجذر البيدر.
+مفتاح خاص بالعين: الاسم ALBAIDAR_GEMINI_API_KEY يتقدم على كل اسم آخر في المصدر نفسه. ضعه في .env بجذر
+البيدر حين تريد للعين مشروعًا مستقلًا عن مفتاح مشترك يشير إليه KEYS_FILE.
 السكربت لا يطبع المفتاح أبدًا.
+
+الرفض قبل المشاهدة (401 أو 402 أو 403 أو 429) وتعذّر الاتصال يوقفان الدفعة عند أول فيديو: الباقي لا
+يُجرَّب، والمحاولة لا تُحتسب من حد اليوم. والسكربت لا ينتقل إلى مفتاح آخر إن رُفض مفتاحه.
 """
 
 from __future__ import annotations
@@ -38,7 +43,10 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 API_BASE_DEFAULT = "https://generativelanguage.googleapis.com/v1beta"
 LOW_RES_ABOVE_MIN = 45  # فوق هذه المدة تُطلب دقة منخفضة لتتسع نافذة السياق للفيديو كله
 
+OWN_KEY_NAME = "ALBAIDAR_GEMINI_API_KEY"  # مفتاح خاص بالعين، يتقدم على غيره
+STOP_CODES = (401, 402, 403, 429)  # رفض قبل المشاهدة: مفتاح أو رصيد أو حصة. يوقف الدفعة ولا يُحتسب
 EXACT_KEY_NAMES = (
+    OWN_KEY_NAME,
     "GEMINI_API_KEY",
     "GOOGLE_GEMINI_API_KEY",
     "GEMINI_KEY",
@@ -344,15 +352,20 @@ def post_gemini(api_key: str, model: str, body: dict, timeout: float) -> dict:
         message = message.replace(api_key, "***")
         hint = {
             400: "تحقّق من أن الفيديو عام، ومن اسم النموذج في GEMINI_MODEL.",
+            401: "المفتاح غير صالح.",
+            402: "رصيد المشروع المدفوع مسبقًا نفد. اشحنه، أو ضع للعين مفتاح مشروع آخر.",
             403: "المفتاح مرفوض أو غير مفعّل لواجهة جيميناي.",
             404: "النموذج غير موجود. غيّر GEMINI_MODEL في .env.",
             429: "بلغتَ حد الباقة. انتظر، أو أكمل غدًا.",
         }.get(exc.code, "")
         err = RuntimeError(f"جيميناي رفض الطلب ({exc.code}): {message} {hint}".strip())
         err.http_code = exc.code  # type: ignore[attr-defined]
+        err.stop = exc.code in STOP_CODES  # type: ignore[attr-defined]
         raise err from None
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"تعذّر الاتصال بجيميناي: {exc.reason}") from None
+        err = RuntimeError(f"تعذّر الاتصال بجيميناي: {exc.reason}")
+        err.stop = True  # type: ignore[attr-defined]
+        raise err from None
 
 
 def ask_gemini(api_key: str, model: str, parts: list[dict], low_res: bool, timeout: float) -> tuple[dict, bool]:
@@ -442,7 +455,8 @@ def main() -> None:
     api_key, key_name, key_source, checked = find_gemini_key()
     if args.check_key:
         if api_key:
-            print(f"وُجد مفتاح جيميناي باسم {key_name} في: {key_source}")
+            own = " (المفتاح الخاص بالعين)" if key_name == OWN_KEY_NAME else ""
+            print(f"وُجد مفتاح جيميناي باسم {key_name}{own} في: {key_source}")
         else:
             print(no_key_help(checked))
             sys.exit(1)
@@ -484,7 +498,8 @@ def main() -> None:
     elif not api_key:
         sys.exit(no_key_help(checked))
 
-    done = skipped = failed = 0
+    done = skipped = failed = uncounted = 0
+    stopped = ""
     for vid, meta in targets:
         out_path = EYE_DIR / f"{vid}.md"
         if out_path.exists() and not args.force and not args.dry_run:
@@ -504,8 +519,18 @@ def main() -> None:
         except Exception as exc:
             print(f"فشل: {vid}: {exc}", file=sys.stderr)
             failed += 1
+            if getattr(exc, "stop", False):
+                # رفض المفتاح أو الرصيد أو الحصة، أو لا اتصال: ما بعده سيفشل مثله، فلا يُجرَّب ولا يُحتسب
+                uncounted += 1
+                stopped = str(exc)
+                break
 
     print(f"الخلاصة: {done} {'للتجربة' if args.dry_run else 'محضر'}، {skipped} تخطٍّ، {failed} فشل.")
+    if uncounted:
+        print(f"لا تُحتسب: {uncounted}")
+    if stopped:
+        left = len(targets) - (done + skipped + failed)
+        print(f"توقفت العين: {stopped}" + (f" بقي {left} بلا محاولة." if left > 0 else ""))
     if failed:
         sys.exit(1)
 
