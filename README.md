@@ -2,6 +2,8 @@
 
 **Turn what you already watch and read into reusable content skills, automatically.**
 
+**Version 1.1** (2026-12-18) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/FaisalKWEng/albaidar-skill-harvester/releases)
+
 *العربية: [README.ar.md](README.ar.md)*
 
 Your browsing and YouTube history are a daily record of what actually grabbed your attention: the video with the perfect opening, the thread you read to the end, the explainer whose pacing kept you watching. Albaidar ("the threshing floor") mines that record every morning, on your own machine, with private sites stripped out before anything is written. Then it **harvests each item once**, extracts the *methods* behind it, and **distributes them as skills to every outlet you publish in**.

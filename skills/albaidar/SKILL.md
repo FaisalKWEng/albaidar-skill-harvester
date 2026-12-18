@@ -3,6 +3,8 @@ name: albaidar
 description: "Albaidar's main skill (harvest courier and Albaidar manager): runs the material inbox and the owner's comments, sorts browsing-history candidates, harvests any item once on four layers (craft, knowledge, tools, ideas), classifies craft units, distributes them to the publishing branches declared in the branch registry, and builds each branch's skills sheet. Use when adding or commenting on material, asking how Albaidar is doing, sorting the inbox, harvesting, classifying or distributing skills, running the daily round, or registering a new branch."
 ---
 
+*Albaidar version 1.1 (2026-12-18).*
+
 # Albaidar: harvest, classify, distribute to publishing branches
 
 *Arabic version: `skills/albaidar-ar/SKILL.md`. The two are equivalent; use the one matching the owner's language.*
@@ -65,7 +67,7 @@ Goal: no item harvested twice, no branch missing what helps it, nothing reaching
 
 ### Twitter picks
 
-Items with `pick: x` are tweets and replies whose *style* the owner liked. Judge each: standalone tweet or reply, and record it in `pick_type` unless the owner already set it. Harvest only short-form writing craft from them (opening, tone, rhythm, closing, how a reply builds on what it answers). Never copy the text or its author into any unit.
+Items with `pick: x` are tweets and replies whose *style* the owner liked, as screenshots, links or plain text. Judge each: standalone tweet or reply (signs of a reply: "Replying to @…", a line joining it to a tweet above, or words that only make sense as an answer to something else), and record it with `inbox.py set <id> --pick-type tweet|reply --by baidar` unless the owner already set it; the owner's choice always wins. If it stays unclear, pick the likelier type and say so in a comment on the item. Harvest only short-form writing craft from them (opening, tone, rhythm, closing, how a reply builds on what it answers), harvest a reply together with the context it answers when that is visible, and send the units to the poster branch first. Never copy the text, the author's name or their signature phrasing into any unit; the text stays in the inbox.
 
 ### Owner control and comments
 
