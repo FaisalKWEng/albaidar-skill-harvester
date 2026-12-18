@@ -2,7 +2,7 @@
 
 **Turn what you already watch and read into reusable content skills, automatically.**
 
-**Version 1.1** (2026-12-18) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/FaisalKWEng/albaidar-skill-harvester/releases)
+**Version 1.1** (2026-12-18) · [Changelog](CHANGELOG.md) · Download the skill: [English](https://github.com/FaisalKWEng/albaidar-skill-harvester/raw/main/dist/1.1/albaidar-skill-en.zip) · [Arabic](https://github.com/FaisalKWEng/albaidar-skill-harvester/raw/main/dist/1.1/albaidar-skill-ar.zip)
 
 *العربية: [README.ar.md](README.ar.md)*
 

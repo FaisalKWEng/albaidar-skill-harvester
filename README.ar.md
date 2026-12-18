@@ -4,7 +4,7 @@
 
 **حوّل ما تشاهده وتقرؤه أصلًا إلى مهارات صنعة محتوى، تلقائيًا.**
 
-**الإصدار 1.1** (2026-12-18) · [سجل الإصدارات](CHANGELOG.ar.md) · [التنزيلات](https://github.com/FaisalKWEng/albaidar-skill-harvester/releases)
+**الإصدار 1.1** (2026-12-18) · [سجل الإصدارات](CHANGELOG.ar.md) · نزّل المهارة: [بالعربية](https://github.com/FaisalKWEng/albaidar-skill-harvester/raw/main/dist/1.1/albaidar-skill-ar.zip) · [بالإنجليزية](https://github.com/FaisalKWEng/albaidar-skill-harvester/raw/main/dist/1.1/albaidar-skill-en.zip)
 
 *English: [README.md](README.md)*
 
